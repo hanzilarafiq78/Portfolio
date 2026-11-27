@@ -3016,9 +3016,8 @@ body.scene-services-active .btn-talk:hover {
 
 @media (max-width: 640px) {
   .story-scene#scene-services {
-    padding: 68px 1.25rem 24px;
+    padding: 72px 1.25rem 24px;
     align-items: flex-start;
-    overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
@@ -4462,11 +4461,11 @@ body.show-huds .bottom-hud {
 
   .hero-display,
   .champagne-text {
-    font-size: clamp(2.05rem, 9.2vw, 3.4rem);
+    font-size: clamp(2.15rem, 9.5vw, 3.4rem);
   }
 
   .about-display {
-    font-size: clamp(1.8rem, 8.2vw, 3.2rem);
+    font-size: clamp(2.05rem, 9vw, 3.2rem);
   }
 
   .about-bio {
