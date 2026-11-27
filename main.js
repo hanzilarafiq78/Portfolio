@@ -82,15 +82,15 @@
   let cachedH = window.innerHeight;
 
   function resizeCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     cachedW = window.innerWidth;
     cachedH = window.innerHeight;
 
-    DOM.seqCanvas.width = cachedW * dpr;
-    DOM.seqCanvas.height = cachedH * dpr;
+    DOM.seqCanvas.width = Math.round(cachedW * dpr);
+    DOM.seqCanvas.height = Math.round(cachedH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'medium';
+    ctx.imageSmoothingQuality = 'low';
 
     // Force redraw current frame on resize
     if (state.lastDrawnIndex >= 0 && frames[state.lastDrawnIndex]) {
@@ -148,7 +148,7 @@
   function setVisualProgress(targetPct, onDone) {
     gsap.to(visualProgress, {
       value: targetPct,
-      duration: 0.5,
+      duration: 0.22,
       ease: 'power2.out',
       onUpdate: () => {
         const rounded = Math.round(visualProgress.value);
@@ -170,18 +170,19 @@
 
     // 1. Immediately load Frame 1 and paint instantly
     const firstImg = new Image();
+    firstImg.decoding = 'async';
     firstImg.src = 'frames/frame_0001.webp';
     firstImg.onload = () => {
       frames[0] = firstImg;
       state.loadedFramesCount++;
       drawFrame(firstImg);
       state.lastDrawnIndex = 0;
-      setVisualProgress(50);
+      setVisualProgress(55);
     };
 
-    // 2. Smoothly stream remaining frames in controlled batches to prevent network choking
+    // 2. Stream remaining frames in controlled batches with async decode
     let nextIndex = 2;
-    const MAX_CONCURRENT = 6;
+    const MAX_CONCURRENT = 10;
     let activeRequests = 0;
 
     function queueWorker() {
@@ -190,18 +191,17 @@
         activeRequests++;
         const pad = String(i).padStart(4, '0');
         const img = new Image();
+        img.decoding = 'async';
         img.src = `frames/frame_${pad}.webp`;
         img.onload = img.onerror = () => {
           frames[i - 1] = img;
           state.loadedFramesCount++;
           activeRequests--;
 
-          // When the initial critical Runway is buffered, smoothly glide to 100%
-          if (state.loadedFramesCount >= 20 && !state.isReady) {
+          // Unlock as soon as initial frames are buffered
+          if (state.loadedFramesCount >= 8 && !state.isReady) {
             state.isReady = true;
-            setVisualProgress(100, () => {
-              setTimeout(hidePreloader, 320);
-            });
+            setVisualProgress(100, hidePreloader);
           }
 
           // Continue queueing smoothly
@@ -217,11 +217,9 @@
     setTimeout(() => {
       if (!state.isReady) {
         state.isReady = true;
-        setVisualProgress(100, () => {
-          setTimeout(hidePreloader, 320);
-        });
+        setVisualProgress(100, hidePreloader);
       }
-    }, 1500);
+    }, 800);
   }
 
   function hidePreloader() {
@@ -235,51 +233,51 @@
 
     // 1. Preloader text drifts upward gently and dissolves
     tl.to('.preloader-inner > *', {
-      y: -26,
+      y: -20,
       opacity: 0,
-      duration: 0.75,
-      stagger: 0.06,
+      duration: 0.45,
+      stagger: 0.04,
       ease: 'power3.out'
     }, 0)
-      // 2. The 12 tilted midnight-indigo columns sweep up slowly in a lush diagonal wave
-      .set(DOM.preloader, { background: 'transparent' }, 0.15)
+      // 2. The 12 tilted midnight-indigo columns sweep up smoothly
+      .set(DOM.preloader, { background: 'transparent' }, 0.08)
       .to('.veil-column', {
         yPercent: -125,
-        duration: 1.65,
-        stagger: 0.055,
+        duration: 0.95,
+        stagger: 0.035,
         ease: 'expo.inOut'
-      }, 0.15)
+      }, 0.08)
       // 3. Navbar fades in softly as the veil clears
       .fromTo(
         '.site-header',
-        { opacity: 0, y: -12 },
-        { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out' },
-        0.75
+        { opacity: 0, y: -10 },
+        { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' },
+        0.38
       )
       // 4. Hero section fades & rises in smoothly AFTER the reveal opens
       .fromTo(
         '.hero-eyebrow',
-        { opacity: 0, y: 20 },
-        { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out' },
-        0.85
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' },
+        0.44
       )
       .fromTo(
         '#scene-hero .mask-reveal span',
         { y: '105%', opacity: 0 },
-        { y: '0%', opacity: 1, duration: 1.25, stagger: 0.14, ease: 'power3.out' },
-        0.95
+        { y: '0%', opacity: 1, duration: 0.9, stagger: 0.1, ease: 'power3.out' },
+        0.5
       )
       .fromTo(
         '.hero-tagline',
-        { opacity: 0, y: 22 },
-        { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' },
-        1.2
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out' },
+        0.68
       )
       .fromTo(
         ['.hero-actions', '.hero-scroll-cue'],
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: 0.95, stagger: 0.12, ease: 'power3.out' },
-        1.35
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.7, stagger: 0.08, ease: 'power3.out' },
+        0.78
       );
   }
 
@@ -302,7 +300,7 @@
       powerPreference: 'high-performance'
     });
     pRenderer.setSize(width, height);
-    pRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    pRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
     const particleCount = 130;
     const geometry = new THREE.BufferGeometry();
@@ -360,7 +358,7 @@
       const w = window.innerWidth;
       const h = window.innerHeight;
       pRenderer.setSize(w, h);
-      pRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      pRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     });
   }
 
@@ -1828,6 +1826,19 @@
   let frameCounter = 0;
   let lastFpsCheck = performance.now();
 
+  let cachedIntroCutoffY = Infinity;
+  let lastParticleProgress = -1;
+
+  function updateIntroCutoff() {
+    const servicesRunway = document.getElementById('runway-services');
+    if (servicesRunway) {
+      // Once Services has fully covered the viewport (21% of runway-services), Intro canvas & WebGL are occluded
+      cachedIntroCutoffY = servicesRunway.offsetTop + servicesRunway.offsetHeight * 0.21;
+    } else if (DOM.scrollRunway) {
+      cachedIntroCutoffY = DOM.scrollRunway.offsetTop + DOM.scrollRunway.offsetHeight;
+    }
+  }
+
   function animate(time) {
     requestAnimationFrame(animate);
 
@@ -1843,19 +1854,28 @@
 
     // Hardware-Accelerated Smooth Cursor Lerp
     if (cursorState.active && cursorState.bubble) {
-      cursorState.curX += (cursorState.targetX - cursorState.curX) * 0.22;
-      cursorState.curY += (cursorState.targetY - cursorState.curY) * 0.22;
-      cursorState.scale += (cursorState.targetScale - cursorState.scale) * 0.25;
-      cursorState.bubble.style.transform = `translate3d(${cursorState.curX}px, ${cursorState.curY}px, 0) translate(-50%, -50%) scale(${cursorState.scale})`;
+      const dx = cursorState.targetX - cursorState.curX;
+      const dy = cursorState.targetY - cursorState.curY;
+      const ds = cursorState.targetScale - cursorState.scale;
+      if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05 || Math.abs(ds) > 0.002) {
+        cursorState.curX += dx * 0.22;
+        cursorState.curY += dy * 0.22;
+        cursorState.scale += ds * 0.25;
+        cursorState.bubble.style.transform = `translate3d(${cursorState.curX}px, ${cursorState.curY}px, 0) translate(-50%, -50%) scale(${cursorState.scale})`;
+      }
     }
 
-    const isIntroVisible =
-      !DOM.scrollRunway || window.scrollY <= DOM.scrollRunway.offsetTop + DOM.scrollRunway.offsetHeight;
+    const isIntroVisible = window.scrollY <= cachedIntroCutoffY;
 
     if (isIntroVisible) {
       // Smooth Mouse Lerping for 3D Shaders
-      state.mouse.x += (state.mouse.targetX - state.mouse.x) * 0.05;
-      state.mouse.y += (state.mouse.targetY - state.mouse.y) * 0.05;
+      const mxDelta = state.mouse.targetX - state.mouse.x;
+      const myDelta = state.mouse.targetY - state.mouse.y;
+      const mouseMoved = Math.abs(mxDelta) > 0.0002 || Math.abs(myDelta) > 0.0002;
+      if (mouseMoved) {
+        state.mouse.x += mxDelta * 0.05;
+        state.mouse.y += myDelta * 0.05;
+      }
 
       // BUTTERY SMOOTH INERTIA LERP ON CANVAS FRAMES:
       const frameDelta = state.targetFrame - state.currentFrame;
@@ -1880,14 +1900,14 @@
         }
       }
 
-      // 3D Particles Mouse Tilt
-      if (pMesh) {
-        pMesh.material.uniforms.uMouse.value.set(state.mouse.x, state.mouse.y);
-      }
-
-      // Render Particles Canvas only while Intro runway is visible
-      if (pRenderer && pScene && pCamera) {
-        pRenderer.render(pScene, pCamera);
+      // 3D Particles Mouse Tilt — only re-render WebGL when mouse or scroll progress changed
+      if (pMesh && pRenderer && pScene && pCamera) {
+        const curProgress = pMesh.material.uniforms.uProgress.value;
+        if (mouseMoved || curProgress !== lastParticleProgress) {
+          pMesh.material.uniforms.uMouse.value.set(state.mouse.x, state.mouse.y);
+          pRenderer.render(pScene, pCamera);
+          lastParticleProgress = curProgress;
+        }
       }
     }
   }
@@ -1903,9 +1923,12 @@
     initNavClicks();
     initMouseTracking();
     initAudio();
+    updateIntroCutoff();
+    window.addEventListener('resize', updateIntroCutoff, { passive: true });
 
     // Ensure ScrollTrigger recalculates once web fonts & images settle in production
     window.addEventListener('load', () => {
+      updateIntroCutoff();
       ScrollTrigger.refresh();
     });
     if (document.fonts && document.fonts.ready) {

@@ -3306,7 +3306,6 @@ body.scene-services-active .btn-talk:hover {
   background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
   background-size: 24px 24px;
   opacity: 0.45;
-  mix-blend-mode: overlay;
   pointer-events: none;
 }
 
@@ -3515,6 +3514,10 @@ body.scene-services-active .btn-talk:hover {
   background-repeat: no-repeat;
   overflow: hidden;
   pointer-events: auto;
+  transform: translate3d(105vw, 0, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  contain: paint layout style;
   box-sizing: border-box;
 }
 
@@ -3543,7 +3546,6 @@ body.scene-services-active .btn-talk:hover {
   background-image: radial-gradient(rgba(0, 0, 0, 0.035) 1px, transparent 1px);
   background-size: 24px 24px;
   opacity: 0.35;
-  mix-blend-mode: multiply;
   pointer-events: none;
 }
 

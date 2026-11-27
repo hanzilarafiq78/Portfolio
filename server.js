@@ -1,9 +1,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
+const ROOT = path.resolve(__dirname);
+const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.json', '.svg']);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -23,62 +25,91 @@ const MIME_TYPES = {
   '.ttf': 'font/ttf'
 };
 
+function getCacheControl(reqPath, ext) {
+  if (ext === '.html') {
+    return 'no-cache, must-revalidate';
+  }
+  if (reqPath.startsWith('/frames/') || reqPath.startsWith('/assets/')) {
+    return 'public, max-age=31536000, immutable';
+  }
+  return 'public, max-age=3600, must-revalidate';
+}
+
 const server = http.createServer((req, res) => {
-  // Decode URL path
-  let reqPath = decodeURIComponent(req.url.split('?')[0]);
+  let reqPath;
+  try {
+    reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('400 Bad Request');
+  }
+
   if (reqPath === '/' || reqPath === '') {
     reqPath = '/index.html';
   }
 
-  const filePath = path.join(ROOT, reqPath);
+  const filePath = path.resolve(ROOT, '.' + reqPath);
 
-  // Security: prevent path traversal
-  if (!filePath.startsWith(ROOT)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain' });
+  // Prevent path traversal outside ROOT
+  if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('403 Forbidden');
   }
 
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('404 Not Found');
     }
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const cacheControl = getCacheControl(reqPath, ext);
+    const commonHeaders = {
+      'Content-Type': contentType,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff'
+    };
 
-    // Support HTTP Range Requests for video streaming & scrubbing
     const range = req.headers.range;
     if (range) {
       const parts = range.replace(/bytes=/, '').split('-');
       const start = parseInt(parts[0], 10);
       const end = parts[1] ? parseInt(parts[1], 10) : stats.size - 1;
-      const chunkSize = (end - start) + 1;
 
-      const fileStream = fs.createReadStream(filePath, { start, end });
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || end >= stats.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${stats.size}` });
+        return res.end();
+      }
+
+      const chunkSize = end - start + 1;
       res.writeHead(206, {
+        ...commonHeaders,
         'Content-Range': `bytes ${start}-${end}/${stats.size}`,
-        'Accept-Ranges': 'bytes',
-        'Content-Length': chunkSize,
-        'Content-Type': contentType,
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Cache-Control': 'no-cache, no-store, must-revalidate'
+        'Content-Length': chunkSize
       });
-      fileStream.pipe(res);
+      fs.createReadStream(filePath, { start, end }).pipe(res);
     } else {
-      res.writeHead(200, {
-        'Content-Length': stats.size,
-        'Content-Type': contentType,
-        'Accept-Ranges': 'bytes',
-        'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'no-cache, no-store, must-revalidate'
-      });
-      fs.createReadStream(filePath).pipe(res);
+      const acceptEncoding = req.headers['accept-encoding'] || '';
+      if (COMPRESSIBLE_EXTS.has(ext) && /\bgzip\b/i.test(acceptEncoding)) {
+        res.writeHead(200, {
+          ...commonHeaders,
+          'Content-Encoding': 'gzip',
+          'Vary': 'Accept-Encoding'
+        });
+        fs.createReadStream(filePath).pipe(zlib.createGzip({ level: 6 })).pipe(res);
+      } else {
+        res.writeHead(200, {
+          ...commonHeaders,
+          'Content-Length': stats.size
+        });
+        fs.createReadStream(filePath).pipe(res);
+      }
     }
   });
 });
 
 server.listen(PORT, () => {
-  console.log(`Local development preview server running at http://localhost:${PORT}/`);
+  console.log(`Portfolio server listening on port ${PORT}`);
 });
