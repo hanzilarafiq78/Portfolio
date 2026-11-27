@@ -302,7 +302,7 @@
     pRenderer.setSize(width, height);
     pRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 
-    const particleCount = 130;
+    const particleCount = window.innerWidth < 768 ? 60 : 130;
     const geometry = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
     const opacities = new Float32Array(particleCount);
@@ -1685,6 +1685,11 @@
   };
 
   function initMouseTracking() {
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+      cursorState.active = false;
+      return;
+    }
+
     cursorState.bubble = DOM.cursorBubble || document.getElementById('cursor-bubble');
 
     window.addEventListener('mousemove', (e) => {

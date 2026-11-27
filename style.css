@@ -3014,6 +3014,47 @@ body.scene-services-active .btn-talk:hover {
   }
 }
 
+@media (max-width: 640px) {
+  .story-scene#scene-services {
+    padding: 68px 1.25rem 24px;
+    align-items: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .services-container {
+    gap: 1.35rem;
+  }
+
+  .services-eyebrow {
+    margin-bottom: 0.5rem;
+  }
+
+  .services-headline {
+    font-size: clamp(2rem, 8.5vw, 2.8rem);
+  }
+
+  .services-subtext {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-top: 0.35rem;
+  }
+
+  .services-row {
+    padding: 0.85rem 0;
+  }
+
+  .services-title {
+    font-size: clamp(1.02rem, 4.4vw, 1.18rem);
+  }
+
+  .services-bullets-row {
+    gap: 0.55rem 0.75rem;
+    margin-top: 0.25rem;
+  }
+}
+
 /* --------------------------------------------------------------------------
    CHAPTER 05B: HIGH-END DEVELOPMENT (DARK CINEMATIC SECTION)
    -------------------------------------------------------------------------- */
@@ -4395,6 +4436,14 @@ body.show-huds .bottom-hud {
 }
 
 @media (max-width: 768px) {
+  .header-inner {
+    padding: 1rem 1.25rem;
+  }
+
+  .bottom-hud {
+    padding: 0.9rem 1.25rem;
+  }
+
   .site-nav {
     display: none;
   }
@@ -4411,8 +4460,18 @@ body.show-huds .bottom-hud {
     display: none;
   }
 
-  .hero-display {
-    font-size: 3.4rem;
+  .hero-display,
+  .champagne-text {
+    font-size: clamp(2.05rem, 9.2vw, 3.4rem);
+  }
+
+  .about-display {
+    font-size: clamp(1.8rem, 8.2vw, 3.2rem);
+  }
+
+  .about-bio {
+    font-size: clamp(0.92rem, 3.8vw, 1.05rem);
+    line-height: 1.62;
   }
 
   .craft-row {
