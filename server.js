@@ -5,13 +5,14 @@ const zlib = require('zlib');
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.resolve(__dirname);
-const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.json', '.svg']);
+const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt']);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
   '.webm': 'video/webm',
   '.mp4': 'video/mp4',
   '.jpg': 'image/jpeg',

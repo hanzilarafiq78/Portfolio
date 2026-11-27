@@ -82,7 +82,8 @@
   let cachedH = window.innerHeight;
 
   function resizeCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const isMobile = window.innerWidth < 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.5);
     cachedW = window.innerWidth;
     cachedH = window.innerHeight;
 
@@ -162,6 +163,7 @@
   }
 
   function preloadFrames() {
+    const isMobile = window.innerWidth < 768;
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
@@ -171,35 +173,44 @@
     // 1. Immediately load Frame 1 and paint instantly
     const firstImg = new Image();
     firstImg.decoding = 'async';
+    firstImg.fetchPriority = 'high';
     firstImg.src = 'frames/frame_0001.webp';
     firstImg.onload = () => {
       frames[0] = firstImg;
       state.loadedFramesCount++;
       drawFrame(firstImg);
       state.lastDrawnIndex = 0;
-      setVisualProgress(55);
+
+      if (isMobile && !state.isReady) {
+        state.isReady = true;
+        setVisualProgress(100, hidePreloader);
+      } else {
+        setVisualProgress(55);
+      }
     };
 
-    // 2. Stream remaining frames in controlled batches with async decode
-    let nextIndex = 2;
-    const MAX_CONCURRENT = 10;
+    // 2. Stream remaining frames in controlled batches (strided + pre-decoded on mobile)
+    const frameStep = isMobile ? 6 : 1;
+    let nextIndex = 1 + frameStep;
+    const MAX_CONCURRENT = isMobile ? 4 : 10;
     let activeRequests = 0;
 
     function queueWorker() {
       while (activeRequests < MAX_CONCURRENT && nextIndex <= TOTAL_FRAMES) {
-        const i = nextIndex++;
+        const i = nextIndex;
+        nextIndex += frameStep;
         activeRequests++;
         const pad = String(i).padStart(4, '0');
         const img = new Image();
         img.decoding = 'async';
         img.src = `frames/frame_${pad}.webp`;
-        img.onload = img.onerror = () => {
+        const onFrameDone = () => {
           frames[i - 1] = img;
           state.loadedFramesCount++;
           activeRequests--;
 
           // Unlock as soon as initial frames are buffered
-          if (state.loadedFramesCount >= 8 && !state.isReady) {
+          if (state.loadedFramesCount >= (isMobile ? 2 : 8) && !state.isReady) {
             state.isReady = true;
             setVisualProgress(100, hidePreloader);
           }
@@ -207,11 +218,23 @@
           // Continue queueing smoothly
           queueWorker();
         };
+        img.onload = () => {
+          if (isMobile && img.decode) {
+            img.decode().catch(() => { }).finally(onFrameDone);
+          } else {
+            onFrameDone();
+          }
+        };
+        img.onerror = onFrameDone;
       }
     }
 
-    // Launch worker batch
-    queueWorker();
+    // Launch worker batch (slight yield on mobile so frame 1 + fonts get full bandwidth first)
+    if (isMobile) {
+      setTimeout(queueWorker, 150);
+    } else {
+      queueWorker();
+    }
 
     // Safety fallback
     setTimeout(() => {
@@ -219,10 +242,11 @@
         state.isReady = true;
         setVisualProgress(100, hidePreloader);
       }
-    }, 800);
+    }, isMobile ? 450 : 800);
   }
 
   function hidePreloader() {
+    const isMobile = window.innerWidth < 768;
     const tl = gsap.timeline({
       onComplete: () => {
         document.body.classList.remove('is-loading');
@@ -233,51 +257,51 @@
 
     // 1. Preloader text drifts upward gently and dissolves
     tl.to('.preloader-inner > *', {
-      y: -20,
+      y: -16,
       opacity: 0,
-      duration: 0.45,
-      stagger: 0.04,
+      duration: isMobile ? 0.25 : 0.45,
+      stagger: isMobile ? 0.02 : 0.04,
       ease: 'power3.out'
     }, 0)
       // 2. The 12 tilted midnight-indigo columns sweep up smoothly
-      .set(DOM.preloader, { background: 'transparent' }, 0.08)
+      .set(DOM.preloader, { background: 'transparent' }, isMobile ? 0.04 : 0.08)
       .to('.veil-column', {
         yPercent: -125,
-        duration: 0.95,
-        stagger: 0.035,
+        duration: isMobile ? 0.45 : 0.95,
+        stagger: isMobile ? 0.015 : 0.035,
         ease: 'expo.inOut'
-      }, 0.08)
+      }, isMobile ? 0.04 : 0.08)
       // 3. Navbar fades in softly as the veil clears
       .fromTo(
         '.site-header',
         { opacity: 0, y: -10 },
-        { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' },
-        0.38
+        { opacity: 1, y: 0, duration: isMobile ? 0.35 : 0.65, ease: 'power3.out' },
+        isMobile ? 0.14 : 0.38
       )
       // 4. Hero section fades & rises in smoothly AFTER the reveal opens
       .fromTo(
         '.hero-eyebrow',
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out' },
-        0.44
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: isMobile ? 0.4 : 0.7, ease: 'power3.out' },
+        isMobile ? 0.18 : 0.44
       )
       .fromTo(
         '#scene-hero .mask-reveal span',
         { y: '105%', opacity: 0 },
-        { y: '0%', opacity: 1, duration: 0.9, stagger: 0.1, ease: 'power3.out' },
-        0.5
+        { y: '0%', opacity: 1, duration: isMobile ? 0.5 : 0.9, stagger: isMobile ? 0.05 : 0.1, ease: 'power3.out' },
+        isMobile ? 0.22 : 0.5
       )
       .fromTo(
         '.hero-tagline',
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out' },
-        0.68
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: isMobile ? 0.4 : 0.75, ease: 'power3.out' },
+        isMobile ? 0.3 : 0.68
       )
       .fromTo(
         ['.hero-actions', '.hero-scroll-cue'],
-        { opacity: 0, y: 14 },
-        { opacity: 1, y: 0, duration: 0.7, stagger: 0.08, ease: 'power3.out' },
-        0.78
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: isMobile ? 0.4 : 0.7, stagger: 0.06, ease: 'power3.out' },
+        isMobile ? 0.35 : 0.78
       );
   }
 
@@ -287,6 +311,11 @@
   let pScene, pCamera, pRenderer, pMesh;
 
   function initParticles() {
+    if (window.innerWidth < 768 || typeof THREE === 'undefined') {
+      if (DOM.particlesCanvas) DOM.particlesCanvas.style.display = 'none';
+      return;
+    }
+
     const width = window.innerWidth;
     const height = window.innerHeight;
 
@@ -367,14 +396,15 @@
   // ---------------------------------------------------------------------------
   gsap.registerPlugin(ScrollTrigger);
 
+  const isMobileViewport = window.innerWidth < 768;
   const lenis = new Lenis({
-    duration: 2.4,
+    duration: isMobileViewport ? 0.95 : 2.4,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     orientation: 'vertical',
     gestureOrientation: 'vertical',
     smoothWheel: true,
     wheelMultiplier: 0.5,
-    touchMultiplier: 0.95,
+    touchMultiplier: isMobileViewport ? 2.4 : 0.95,
     infinite: false
   });
 
@@ -388,7 +418,15 @@
     const inProjects = projRect && projRect.top <= window.innerHeight * 0.98 && projRect.bottom >= window.innerHeight * 0.25;
     const inContact = contactRect && contactRect.top <= window.innerHeight * 0.98 && contactRect.bottom >= 0;
 
-    if (inProjects || inContact) {
+    if (window.innerWidth < 768) {
+      if (inProjects || inContact) {
+        lenis.options.touchMultiplier = 1.65;
+        lenis.options.duration = 1.15;
+      } else {
+        lenis.options.touchMultiplier = 2.4;
+        lenis.options.duration = 0.95;
+      }
+    } else if (inProjects || inContact) {
       lenis.options.wheelMultiplier = 0.28;
       lenis.options.touchMultiplier = 0.60;
       lenis.options.duration = 2.8;
@@ -1074,13 +1112,19 @@
           const r = b.querySelector('.sanctuary-collapsed-row');
           const d = b.querySelector('.sanctuary-expandable-drawer');
           if (r) r.setAttribute('aria-expanded', 'false');
-          if (d) d.setAttribute('aria-hidden', 'true');
+          if (d) {
+            d.setAttribute('aria-hidden', 'true');
+            d.inert = true;
+          }
         });
 
         if (willOpen) {
           block.classList.add('is-active');
           row.setAttribute('aria-expanded', 'true');
-          if (drawer) drawer.setAttribute('aria-hidden', 'false');
+          if (drawer) {
+            drawer.setAttribute('aria-hidden', 'false');
+            drawer.inert = false;
+          }
         }
 
         // Refresh ScrollTrigger positions after drawer height transition settles
@@ -1609,11 +1653,18 @@
     // Services Rows Interactive Click-to-Detail Blankets:
     const serviceRows = document.querySelectorAll('.services-row');
     serviceRows.forEach((row) => {
-      row.addEventListener('click', () => {
+      const openService = () => {
         const sId = row.dataset.service;
         if (sId === '1') jumpTo('highend');
         else if (sId === '2') jumpTo('qa');
         else if (sId === '3') jumpTo('seo');
+      };
+      row.addEventListener('click', openService);
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openService();
+        }
       });
     });
 
@@ -1885,7 +1936,8 @@
       // BUTTERY SMOOTH INERTIA LERP ON CANVAS FRAMES:
       const frameDelta = state.targetFrame - state.currentFrame;
       if (Math.abs(frameDelta) > 0.005) {
-        state.currentFrame += frameDelta * 0.055;
+        const lerpFactor = window.innerWidth < 768 ? 0.15 : 0.055;
+        state.currentFrame += frameDelta * lerpFactor;
       } else {
         state.currentFrame = state.targetFrame;
       }
@@ -1920,7 +1972,21 @@
   // ---------------------------------------------------------------------------
   // 11. BOOTSTRAP
   // ---------------------------------------------------------------------------
+  function cleanUrl() {
+    if (!window.history || !window.history.replaceState) return;
+    let path = window.location.pathname.replace(/\/index\.html$/i, '/');
+    if (path === '') path = '/';
+    const hash = window.location.hash;
+    const validHash = hash && hash.length > 1 && document.getElementById(hash.slice(1)) ? hash : '';
+    const nextUrl = path + validHash;
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }
+
   function init() {
+    cleanUrl();
     preloadFrames();
     initParticles();
     initChoreography();

@@ -1,0 +1,25 @@
+# Hanzila Rafiq — Creative Web Developer
+
+> Portfolio of Hanzila Rafiq, a Creative Web Developer & BSIT student based in Lahore, Pakistan, specializing in interactive 3D web experiences, WordPress & Shopify builds, Quality Assurance & Testing, and Technical SEO.
+
+## Services
+- **High-End Website Development**: Bespoke, high-performance 3D and interactive websites.
+- **Quality Assurance & Testing**: Functional testing, usability checks, cross-browser verification, and performance-focused QA.
+- **SEO & Performance Growth**: Technical SEO, Google Search Console indexing, structured data, and Core Web Vitals optimization.
+
+## Selected Projects
+- [Aether](https://aether-4086f.web.app/): 3D Web Experience using Three.js, GSAP, and ScrollTrigger.
+- [Elysian](https://elysian-by-hanzila.web.app/): Interactive Luxury Villa Showcase with GSAP and Lenis.
+- [Beard Legends](https://beardlegends.co/): Shopify Store Audit & Technical SEO.
+- [Darb Agency](https://darbagency.com/): WordPress & Elementor Digital Agency Website.
+- [VoiceVault](https://apps.shopify.com/voicevault): End-to-End QA & Software Testing (604 test cases).
+- [Travel News Today](https://travelnewstoday.co.uk/): Technical SEO & Editorial Website.
+- [Allied Stamps](https://alliedstamps.com/): E-Commerce WordPress & WooCommerce Store.
+- [SmoothMaths](https://smoothmaths.co.uk/): WordPress & WooCommerce E-Learning Platform.
+- [Fleet Rentals](https://www.fleetrentals.co.uk/): WordPress Fleet Rental & Booking Platform.
+
+## Contact
+- Email: hanzilarafiq7@gmail.com
+- LinkedIn: https://www.linkedin.com/in/hanzila-rafiq-94963724b/
+- GitHub: https://github.com/hanzilarafiq78
+- Location: Lahore, Pakistan

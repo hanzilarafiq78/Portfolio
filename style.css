@@ -4435,6 +4435,16 @@ body.show-huds .bottom-hud {
 }
 
 @media (max-width: 768px) {
+  .scroll-runway {
+    height: 500vh;
+  }
+
+  .scroll-runway-services {
+    height: 1100vh;
+    margin-top: -200vh;
+    margin-top: -200dvh;
+  }
+
   .header-inner {
     padding: 1rem 1.25rem;
   }
