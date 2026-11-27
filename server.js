@@ -30,7 +30,7 @@ function getCacheControl(reqPath, ext) {
   if (ext === '.html') {
     return 'no-cache, must-revalidate';
   }
-  if (reqPath.startsWith('/frames/') || reqPath.startsWith('/assets/')) {
+  if (reqPath.startsWith('/frames/') || reqPath.startsWith('/frames-mobile/') || reqPath.startsWith('/assets/')) {
     return 'public, max-age=31536000, immutable';
   }
   return 'public, max-age=3600, must-revalidate';

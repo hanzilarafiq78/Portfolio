@@ -37,7 +37,8 @@
   </noscript>
 
   <link rel="stylesheet" href="style.css">
-  <link rel="preload" as="image" href="frames/frame_0001.webp" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="frames/frame_0001.webp" type="image/webp" media="(min-width: 768px)" fetchpriority="high">
+  <link rel="preload" as="image" href="frames-mobile/frame_0001.webp" type="image/webp" media="(max-width: 767px)" fetchpriority="high">
 </head>
 
 <body class="is-loading">
@@ -1086,9 +1087,7 @@
     </footer>
   </main>
 
-  <!-- External Script Libraries -->
-  <!-- Three.js (r128) -->
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- External Script Libraries (Three.js loaded dynamically on desktop only) -->
   <!-- GSAP & ScrollTrigger -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>

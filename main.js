@@ -164,6 +164,7 @@
 
   function preloadFrames() {
     const isMobile = window.innerWidth < 768;
+    const frameDir = isMobile ? 'frames-mobile' : 'frames';
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
@@ -174,7 +175,7 @@
     const firstImg = new Image();
     firstImg.decoding = 'async';
     firstImg.fetchPriority = 'high';
-    firstImg.src = 'frames/frame_0001.webp';
+    firstImg.src = `${frameDir}/frame_0001.webp`;
     firstImg.onload = () => {
       frames[0] = firstImg;
       state.loadedFramesCount++;
@@ -189,10 +190,10 @@
       }
     };
 
-    // 2. Stream remaining frames in controlled batches (strided + pre-decoded on mobile)
-    const frameStep = isMobile ? 6 : 1;
+    // 2. Stream remaining frames (mobile uses 72 lightweight 854x480 pre-decoded frames)
+    const frameStep = isMobile ? 2 : 1;
     let nextIndex = 1 + frameStep;
-    const MAX_CONCURRENT = isMobile ? 4 : 10;
+    const MAX_CONCURRENT = isMobile ? 6 : 10;
     let activeRequests = 0;
 
     function queueWorker() {
@@ -203,7 +204,7 @@
         const pad = String(i).padStart(4, '0');
         const img = new Image();
         img.decoding = 'async';
-        img.src = `frames/frame_${pad}.webp`;
+        img.src = `${frameDir}/frame_${pad}.webp`;
         const onFrameDone = () => {
           frames[i - 1] = img;
           state.loadedFramesCount++;
@@ -311,8 +312,18 @@
   let pScene, pCamera, pRenderer, pMesh;
 
   function initParticles() {
-    if (window.innerWidth < 768 || typeof THREE === 'undefined') {
+    if (window.innerWidth < 768) {
       if (DOM.particlesCanvas) DOM.particlesCanvas.style.display = 'none';
+      return;
+    }
+    if (typeof THREE === 'undefined') {
+      if (!window._loadingThreeJs) {
+        window._loadingThreeJs = true;
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+        script.onload = () => initParticles();
+        document.head.appendChild(script);
+      }
       return;
     }
 
@@ -1936,7 +1947,7 @@
       // BUTTERY SMOOTH INERTIA LERP ON CANVAS FRAMES:
       const frameDelta = state.targetFrame - state.currentFrame;
       if (Math.abs(frameDelta) > 0.005) {
-        const lerpFactor = window.innerWidth < 768 ? 0.15 : 0.055;
+        const lerpFactor = window.innerWidth < 768 ? 0.22 : 0.055;
         state.currentFrame += frameDelta * lerpFactor;
       } else {
         state.currentFrame = state.targetFrame;
